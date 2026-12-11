@@ -106,6 +106,14 @@ footer form button{flex:none;width:52px;border-radius:14px;border:0;background:v
 .copy{border-top:1px solid #ffffff22;margin-top:40px;padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;transition:transform .3s;z-index:50;max-width:90vw}
 .toast.on{transform:translate(-50%,0)}
+.testbadge{display:inline-block;background:var(--acc);color:var(--accInk);font-size:13px;font-weight:600;border-radius:999px;padding:4px 12px;margin:0 0 12px}
+.lock{filter:blur(4px);opacity:.55;user-select:none}
+.paybox{border:2px solid var(--acc);border-radius:18px;padding:20px;margin-top:20px}
+.mailprev{margin-top:20px;border:1px solid var(--line);border-radius:14px;padding:4px 16px}.mailprev summary{font-size:17px;min-height:52px}
+.mail{background:var(--bg);border-radius:12px;padding:18px;margin-bottom:14px;font-size:15px}.mail b{display:block}
+.modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:60;padding:16px}.modal[hidden]{display:none}
+.mbox{background:var(--card);color:var(--ink);border-radius:22px;padding:28px;width:min(420px,100%)}
+.mbox label{display:block;font-weight:600;margin:12px 0 4px}
 .note{font-size:13px;color:var(--soft);margin-top:10px}
 </style>
 </head>
@@ -189,12 +197,33 @@ footer form button{flex:none;width:52px;border-radius:14px;border:0;background:v
       </div>
       <div class="q" data-q="5"><div class="loader"><span class="dot"></span><span class="dot"></span><span class="dot"></span><p style="margin-top:18px" id="loadTxt">On écrit les paroles…</p></div></div>
       <div class="q" data-q="6">
+        <p class="testbadge">Mode test · aucun frais, aucun paiement réel</p>
         <h3 id="resTitle">L'extrait de ta chanson</h3>
-        <div class="player"><button type="button" id="pBtn" aria-label="Lire l'extrait">▶</button><div class="wave" id="wave"></div></div>
+        <p class="hint" id="resSub"></p>
+        <div class="player"><button type="button" id="pBtn" aria-label="Lire">▶</button><div class="wave" id="wave"></div></div>
+        <p class="hint" id="pNote">Extrait gratuit : le début de la chanson</p>
         <div class="lyrics" id="lyr"></div>
-        <p class="note">Aperçu de démonstration : mélodie jouée par le navigateur et paroles assemblées à partir de tes réponses. La version finale est produite en studio.</p>
-        <div class="nav2"><button type="button" class="btn ghost" id="again">Recommencer</button><a class="btn" href="#offre">Débloquer la chanson complète</a></div>
+        <div id="payBox" class="paybox">
+          <h3>Tu l'adores ? Elle est à toi.</h3>
+          <button type="button" class="btn" id="payBtn" style="width:100%">Débloquer pour 18,99 €</button>
+        </div>
+        <div id="paidBox" class="paybox" hidden>
+          <h3>Merci, la chanson est débloquée</h3>
+          <p class="hint">Le client peut maintenant écouter toute la chanson, la télécharger en MP3 et partager le lien cadeau.</p>
+        </div>
+        <details class="mailprev"><summary>Voir l'e-mail que reçoit le client</summary><div id="mailBody"></div></details>
+        <p class="note">Simulation : paroles assemblées à partir de tes réponses et mélodie jouée par le navigateur. Avec les clés API, Claude écrit de vraies paroles et la chanson est chantée.</p>
+        <div class="nav2"><button type="button" class="btn ghost" id="again">Tester une autre chanson</button></div>
       </div>
+      <div class="modal" id="checkout" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="ckT">
+        <p class="testbadge">Paiement de test : aucun débit</p>
+        <h3 id="ckT">Paiement sécurisé</h3>
+        <p class="hint" id="ckItem"></p>
+        <label for="ckCard">Numéro de carte</label><input id="ckCard" value="4242 4242 4242 4242" inputmode="numeric">
+        <div style="display:flex;gap:10px"><div style="flex:1"><label for="ckExp">Expiration</label><input id="ckExp" value="12/30"></div><div style="flex:1"><label for="ckCvc">CVC</label><input id="ckCvc" value="123"></div></div>
+        <button type="button" class="btn" id="ckPay" style="width:100%;margin-top:18px">Payer 18,99 €</button>
+        <button type="button" class="btn ghost" id="ckCancel" style="width:100%;margin-top:10px">Annuler</button>
+      </div></div>
       <div class="err" id="err" role="alert"></div>
       <div class="nav2" id="nav"><button type="button" class="btn ghost" id="prev">Retour</button><button type="submit" class="btn" id="next">Continuer</button></div>
     </form>
@@ -306,14 +335,30 @@ $('#again').onclick=()=>{stop();go(0)};
 
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let seedName='Camille';
+let paid=false;
 const result=()=>{
- const nom=$('#nom').value.trim(),lien=$('#lien').value.trim(),souv=$('#souv').value.trim();
+ const nom=$('#nom').value.trim(),lien=$('#lien').value.trim(),souv=$('#souv').value.trim(),mail=$('#mail').value.trim();
  const bits=souv.split(/[,.;\n…]+/).map(s=>s.trim()).filter(Boolean);
- const a=bits[0]||'nos souvenirs',b=bits[1]||'ces instants à nous';
- seedName=nom;$('#resTitle').textContent='Pour '+nom;
- $('#lyr').innerHTML=esc(`${nom}, je me souviens de tout,\n${a.charAt(0).toLowerCase()+a.slice(1)},\net ${b.charAt(0).toLowerCase()+b.slice(1)}…\n\n${nom}, ${lien?lien+', ':''}c'est pour toi ce refrain,\nune chanson ${sel.emo.toLowerCase()}\nque personne d'autre n'aura jamais.`);
+ const lc=t=>t.charAt(0).toLowerCase()+t.slice(1);
+ const a=lc(bits[0]||'nos souvenirs'),b=lc(bits[1]||'ces instants à nous'),c=lc(bits[2]||'tout ce qu\'on a construit');
+ seedName=nom;paid=false;
+ $('#resTitle').textContent='Pour '+nom;$('#resSub').textContent=`${sel.occ} · ${sel.emo} · ${sel.sty} · ${sel.voi}`;
+ const open=`[Couplet 1]\n${nom}, je me souviens de tout,\n${a},\net ${b},\ncomme si c'était hier.\n\n[Refrain]\n${nom}, ${lien?lien+', ':''}c'est pour toi ce refrain,\nune chanson ${sel.emo.toLowerCase()}\nque personne d'autre n'aura jamais,\nrien qu'à toi, pour toujours.`;
+ const rest=`[Couplet 2]\nIl y a ${c},\nles mots qu'on ne dit pas assez,\nalors je les chante ce soir\npour que tu saches enfin.\n\n[Refrain]\n${nom}, c'est pour toi ce refrain…`;
+ $('#lyr').innerHTML=esc(open)+'<div class="lock" aria-hidden="true">\n\n'+esc(rest)+'</div>';
+ $('#lyr').dataset.full=open+'\n\n'+rest;
+ $('#payBox').hidden=false;$('#paidBox').hidden=true;$('#pNote').textContent='Extrait gratuit : le début de la chanson';
+ const m=(subj,txt,btn)=>`<div class="mail"><b>À : ${esc(mail)}</b><b>Objet : ${esc(subj)}</b><p>${esc(txt)}</p><span class="testbadge" style="margin:0">${esc(btn)}</span></div>`;
+ $('#mailBody').innerHTML=m(`Ton extrait pour ${nom} est prêt 🎵`,`La chanson « Pour ${nom} » t'attend. Écoute l'extrait gratuitement : tu ne paies que si tu l'adores.`,'Écouter mon extrait');
+ $('#mailBody').dataset.mail=mail;
  go(6)};
-
+$('#payBtn').onclick=()=>{stop();$('#ckItem').textContent=`Chanson personnalisée « Pour ${seedName} » · 18,99 €`;$('#checkout').hidden=false;$('#ckPay').disabled=false;$('#ckPay').textContent='Payer 18,99 €';$('#ckPay').focus()};
+$('#ckCancel').onclick=()=>{$('#checkout').hidden=true};
+$('#ckPay').onclick=()=>{$('#ckPay').disabled=true;$('#ckPay').textContent='Paiement en cours…';
+ setTimeout(()=>{$('#checkout').hidden=true;paid=true;
+  $('#lyr').textContent=$('#lyr').dataset.full;$('#payBox').hidden=true;$('#paidBox').hidden=false;$('#pNote').textContent='Chanson complète, qualité studio';
+  $('#mailBody').insertAdjacentHTML('afterbegin',`<div class="mail"><b>À : ${esc($('#mailBody').dataset.mail)}</b><b>Objet : Ta chanson « Pour ${esc(seedName)} » complète</b><p>Merci ! Voici la chanson complète, en qualité studio. Garde ce lien pour la réécouter et la télécharger.</p><span class="testbadge" style="margin:0">Écouter et télécharger</span></div>`);
+  toast('Paiement de test accepté');$('#paidBox').scrollIntoView({block:'center'})},1400)};
 /* waveform */
 $('#wave').innerHTML=Array.from({length:40},(_,i)=>`<i style="height:${20+Math.abs(Math.sin(i*1.7))*70}%"></i>`).join('');
 
@@ -336,7 +381,7 @@ const stop=()=>{if(ctx){ctx.close();ctx=null}clearInterval(timer);playing=null;
  $('#demoIco').textContent='▶';$('#demoTxt').textContent='Écouter un exemple';$('#disc').classList.remove('playing');
  $('#pBtn').textContent='▶';document.querySelectorAll('.wave i').forEach(i=>i.classList.remove('p'))};
 const start=(who)=>{const was=playing;stop();if(was===who)return;
- let dur;try{dur=play(who==='demo'?'Camille':seedName,8)}catch(e){toast('Le son n\'est pas disponible sur cet appareil.');return}
+ let dur;try{dur=play(who==='demo'?'Camille':seedName,who==='demo'?8:(paid?16:5))}catch(e){toast('Le son n\'est pas disponible sur cet appareil.');return}
  playing=who;const t0=Date.now();
  if(who==='demo'){$('#demoIco').textContent='❚❚';$('#demoTxt').textContent='Pause';$('#disc').classList.add('playing')}
  else{$('#pBtn').textContent='❚❚';const bars=[...document.querySelectorAll('.wave i')];
