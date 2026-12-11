@@ -326,7 +326,7 @@ $('#f').onsubmit=e=>{e.preventDefault();const m=check();if(m){$('#err').textCont
  go(5);$('#loadTxt').textContent='On envoie ton histoire…';
  const body={occasion:sel.occ,name:$('#nom').value.trim(),relation:$('#lien').value.trim(),memories:$('#souv').value.trim(),emotion:sel.emo,style:sel.sty,voice:sel.voi,email:$('#mail').value.trim()};
  fetch('/api/songs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
-  .then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Erreur'),{api:true});location.href='/chanson?id='+encodeURIComponent(j.id)})
+  .then(async r=>{const j=(r.headers.get('content-type')||'').includes('json')?await r.json().catch(()=>({})):{};if(j.id)return location.href='/chanson?id='+encodeURIComponent(j.id);if(j.error)throw Object.assign(new Error(j.error),{api:true});throw new Error('pas de serveur')})
   .catch(err=>{if(err.api){go(4);$('#err').textContent=err.message;return}
    /* pas de serveur (aperçu statique) : démonstration locale */
    const msgs=['On écrit les paroles…','On compose la mélodie…','On enregistre la voix…'];let k=0;$('#loadTxt').textContent=msgs[0];
