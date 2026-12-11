@@ -212,7 +212,7 @@ footer form button{flex:none;width:52px;border-radius:14px;border:0;background:v
           <p class="hint">Le client peut maintenant écouter toute la chanson, la télécharger en MP3 et partager le lien cadeau.</p>
         </div>
         <details class="mailprev"><summary>Voir l'e-mail que reçoit le client</summary><div id="mailBody"></div></details>
-        <p class="note">Simulation : paroles assemblées à partir de tes réponses et mélodie jouée par le navigateur. Avec les clés API, Claude écrit de vraies paroles et la chanson est chantée.</p>
+        <p class="note">Simulation : les paroles affichées sont assemblées à partir de tes réponses. La musique est une vraie chanson d'exemple chantée par l'IA (pour « Camille ») : en production, chaque client reçoit sa propre chanson, chantée avec ses paroles.</p>
         <div class="nav2"><button type="button" class="btn ghost" id="again">Tester une autre chanson</button></div>
       </div>
       <div class="modal" id="checkout" hidden><div class="mbox" role="dialog" aria-modal="true" aria-labelledby="ckT">
@@ -362,31 +362,20 @@ $('#ckPay').onclick=()=>{$('#ckPay').disabled=true;$('#ckPay').textContent='Paie
 /* waveform */
 $('#wave').innerHTML=Array.from({length:40},(_,i)=>`<i style="height:${20+Math.abs(Math.sin(i*1.7))*70}%"></i>`).join('');
 
-/* audio: a small melody seeded by the name */
-let ctx,playing=null,timer;
-const hash=s=>[...s].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7);
-const note=(f,t,d,v,type)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.type=type;o.frequency.value=f;
- g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g).connect(ctx.destination);o.start(t);o.stop(t+d+.05)};
-const hz=m=>440*2**((m-69)/12);
-const play=(name,len)=>{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();
- let r=hash(name);const rnd=()=>(r=(r*1103515245+12345)>>>0)/4294967296;
- const prog=[[60,64,67],[57,60,64],[53,57,60],[55,59,62]],scale=[0,2,4,7,9,12,14,16],beat=.42,t0=ctx.currentTime+.05;
- let deg=2;
- for(let bar=0;bar<len;bar++){const ch=prog[bar%4],tb=t0+bar*4*beat;
-  ch.forEach(m=>note(hz(m-12),tb,4*beat,.05,'triangle'));
-  for(let s=0;s<8;s++){if(rnd()<.22)continue;deg=Math.max(0,Math.min(7,deg+Math.round((rnd()-.5)*3)));
-   note(hz(72+scale[deg]),tb+s*beat/2,beat*(rnd()<.3?1.4:.8),.09,'sine')}}
- return len*4*beat};
-const stop=()=>{if(ctx){ctx.close();ctx=null}clearInterval(timer);playing=null;
+/* audio : vraie chanson chantée d'exemple (exemple.mp3), extrait limité tant que ce n'est pas payé */
+const au=new Audio('exemple.mp3');au.preload='none';let playing=null,timer;
+const PREVIEW=0.35;
+const stop=()=>{au.pause();clearInterval(timer);playing=null;
  $('#demoIco').textContent='▶';$('#demoTxt').textContent='Écouter un exemple';$('#disc').classList.remove('playing');
  $('#pBtn').textContent='▶';document.querySelectorAll('.wave i').forEach(i=>i.classList.remove('p'))};
 const start=(who)=>{const was=playing;stop();if(was===who)return;
- let dur;try{dur=play(who==='demo'?'Camille':seedName,who==='demo'?8:(paid?16:5))}catch(e){toast('Le son n\'est pas disponible sur cet appareil.');return}
- playing=who;const t0=Date.now();
- if(who==='demo'){$('#demoIco').textContent='❚❚';$('#demoTxt').textContent='Pause';$('#disc').classList.add('playing')}
+ au.currentTime=0;au.play().catch(()=>{toast('Le son n\'est pas disponible sur cet appareil.');stop()});
+ playing=who;
+ if(who==='demo'){$('#demoIco').textContent='❚❚';$('#demoTxt').textContent='Pause';$('#disc').classList.add('playing');au.onended=stop}
  else{$('#pBtn').textContent='❚❚';const bars=[...document.querySelectorAll('.wave i')];
-  timer=setInterval(()=>{const p=(Date.now()-t0)/1000/dur;bars.forEach((b,i)=>b.classList.toggle('p',i/bars.length<p));if(p>=1)stop()},100)}
- if(who==='demo')timer=setTimeout(stop,dur*1000)};
+  timer=setInterval(()=>{const d=au.duration||60,lim=paid?d:d*PREVIEW,p=au.currentTime/lim;
+   bars.forEach((x,i)=>x.classList.toggle('p',i/bars.length<p));
+   if(au.currentTime>=lim||au.ended){stop();if(!paid)toast('Fin de l\'extrait gratuit')}},100)}};
 $('#demoBtn').onclick=()=>start('demo');
 $('#pBtn').onclick=()=>start('song');
 
