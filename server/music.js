@@ -11,7 +11,7 @@ export async function makeSong({ title, lyrics, style }) {
 }
 
 async function elevenlabs({ lyrics, style }) {
-  const seconds = Number(process.env.SONG_SECONDS || 150);
+  const seconds = Number(process.env.SONG_SECONDS || 120);
   const res = await fetch("https://api.elevenlabs.io/v1/music?output_format=mp3_44100_128", {
     method: "POST",
     headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY, "content-type": "application/json" },
