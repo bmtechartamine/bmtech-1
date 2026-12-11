@@ -347,7 +347,7 @@ const result=()=>{
  const rest=`[Couplet 2]\nIl y a ${c},\nles mots qu'on ne dit pas assez,\nalors je les chante ce soir\npour que tu saches enfin.\n\n[Refrain]\n${nom}, c'est pour toi ce refrain…`;
  $('#lyr').innerHTML=esc(open)+'<div class="lock" aria-hidden="true">\n\n'+esc(rest)+'</div>';
  $('#lyr').dataset.full=open+'\n\n'+rest;
- $('#payBox').hidden=false;$('#paidBox').hidden=true;$('#pNote').textContent='Extrait gratuit : le début de la chanson';
+ $('#payBox').hidden=false;$('#paidBox').hidden=true;$('#pNote').textContent='Mode test : tu écoutes l\'extrait d\'une chanson d\'exemple chantée pour « Camille ». Sur le vrai site, la chanson est chantée avec le prénom et les souvenirs du client.';
  const m=(subj,txt,btn)=>`<div class="mail"><b>À : ${esc(mail)}</b><b>Objet : ${esc(subj)}</b><p>${esc(txt)}</p><span class="testbadge" style="margin:0">${esc(btn)}</span></div>`;
  $('#mailBody').innerHTML=m(`Ton extrait pour ${nom} est prêt 🎵`,`La chanson « Pour ${nom} » t'attend. Écoute l'extrait gratuitement : tu ne paies que si tu l'adores.`,'Écouter mon extrait');
  $('#mailBody').dataset.mail=mail;
@@ -356,7 +356,7 @@ $('#payBtn').onclick=()=>{stop();$('#ckItem').textContent=`Chanson personnalisé
 $('#ckCancel').onclick=()=>{$('#checkout').hidden=true};
 $('#ckPay').onclick=()=>{$('#ckPay').disabled=true;$('#ckPay').textContent='Paiement en cours…';
  setTimeout(()=>{$('#checkout').hidden=true;paid=true;
-  $('#lyr').textContent=$('#lyr').dataset.full;$('#payBox').hidden=true;$('#paidBox').hidden=false;$('#pNote').textContent='Chanson complète, qualité studio';
+  $('#lyr').textContent=$('#lyr').dataset.full;$('#payBox').hidden=true;$('#paidBox').hidden=false;$('#pNote').textContent='Chanson complète (exemple chanté pour « Camille » en mode test)';
   $('#mailBody').insertAdjacentHTML('afterbegin',`<div class="mail"><b>À : ${esc($('#mailBody').dataset.mail)}</b><b>Objet : Ta chanson « Pour ${esc(seedName)} » complète</b><p>Merci ! Voici la chanson complète, en qualité studio. Garde ce lien pour la réécouter et la télécharger.</p><span class="testbadge" style="margin:0">Écouter et télécharger</span></div>`);
   toast('Paiement de test accepté');$('#paidBox').scrollIntoView({block:'center'})},1400)};
 /* waveform */
