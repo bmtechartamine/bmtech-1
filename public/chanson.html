@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ta chanson · MusicSurprise</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#faf8f4,#14120f);--card:light-dark(#fff,#1f1c18);--ink:light-dark(#1c1a17,#f3eee4);--soft:light-dark(#6f6656,#b9ae98);--line:light-dark(#e9e2d4,#35302a);--dark:#1c1a17;--gold:#c9a960}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Jost,system-ui,sans-serif}
+header{background:var(--dark);color:#fff;height:64px;display:flex;align-items:center;justify-content:center}
+header a{font:500 26px "Cormorant Garamond",serif;color:#fff;text-decoration:none}
+main{max-width:680px;margin:0 auto;padding:40px 20px 80px}
+h1{font:500 clamp(34px,6vw,50px)/1.05 "Cormorant Garamond",serif;margin:0 0 8px;text-align:center}
+.sub{text-align:center;color:var(--soft);margin:0 0 28px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:clamp(20px,4vw,36px);margin-bottom:20px}
+audio{width:100%;margin:6px 0 4px}
+.lyrics{font:500 20px/1.7 "Cormorant Garamond",serif;white-space:pre-line}
+.lock{position:relative;max-height:180px;overflow:hidden;filter:blur(4px);user-select:none;opacity:.6}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:999px;background:var(--gold);color:var(--dark);font:600 18px Jost,sans-serif;cursor:pointer;text-decoration:none;margin-top:14px}
+.btn.alt{background:transparent;border:2px solid var(--gold);color:inherit}
+.btn:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.loader{text-align:center;padding:40px 0}.dot{display:inline-block;width:12px;height:12px;margin:0 4px;border-radius:50%;background:var(--gold);animation:b 1s infinite alternate}
+.dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}@keyframes b{to{transform:translateY(-12px);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+.note{font-size:14px;color:var(--soft);text-align:center;margin-top:10px}
+.err{color:#c0392b;text-align:center}
+ul{list-style:none;padding:0;margin:10px 0 0}li{padding:6px 0 6px 26px;position:relative}li::before{content:"✓";position:absolute;left:0;color:var(--gold);font-weight:700}
+</style>
+</head>
+<body>
+<header><a href="/">MusicSurprise</a></header>
+<main id="app"><div class="loader"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></main>
+<script>
+{
+const app=document.getElementById('app');
+const p=new URLSearchParams(location.search);
+const id=p.get('id');let token=p.get('token');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const steps={writing:'On écrit les paroles…',composing:'On compose et on enregistre ta chanson…'};
+
+function render(s){
+  if(s.status==='error'){app.innerHTML=`<h1>Oups</h1><p class="err">${esc(s.error)}</p><a class="btn" href="/#creer">Recommencer</a>`;return}
+  if(s.status!=='ready'){app.innerHTML=`<h1>Pour ${esc(s.name)}</h1><p class="sub">${steps[s.status]||'Création en cours…'}<br>Cela prend quelques minutes. Tu peux fermer cette page : on t'envoie le lien par e-mail.</p><div class="loader"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>`;return false}
+  const full=s.download;
+  const parts=(s.lyrics||'').split(/\n\s*\n/);
+  const shown=full?s.lyrics:parts.slice(0,2).join('\n\n'),hidden=full?'':parts.slice(2).join('\n\n');
+  const share=`${location.origin}/chanson?id=${encodeURIComponent(s.id)}&token=${encodeURIComponent(token||'')}`;
+  app.innerHTML=`<h1>${esc(s.title)}</h1><p class="sub">Une chanson pour ${esc(s.name)}</p>
+  <div class="card"><audio controls preload="metadata" src="${esc(s.audio)}"></audio>
+   <p class="note">${full?'Chanson complète, qualité studio':'Extrait gratuit : le début de ta chanson'}</p>
+   ${full?`<a class="btn" href="${esc(s.audio)}&dl=1">Télécharger le MP3</a><button class="btn alt" id="copy">Copier le lien cadeau</button>`:''}</div>
+  <div class="card"><div class="lyrics">${esc(shown)}</div>${hidden?`<div class="lyrics lock" aria-hidden="true">${esc(hidden)}</div>`:''}</div>
+  ${full?'':`<div class="card"><h2 style="font:500 30px 'Cormorant Garamond',serif;margin:0">Tu l'adores ? Elle est à toi.</h2>
+   <ul><li>La chanson complète en MP3 qualité studio</li><li>Toutes les paroles</li><li>Un lien cadeau à partager</li><li>Paiement unique, sans abonnement</li></ul>
+   <button class="btn" id="pay">Débloquer pour ${s.price.toFixed(2).replace('.',',')} €</button><p class="err" id="perr"></p></div>`}`;
+  document.getElementById('pay')?.addEventListener('click',pay);
+  document.getElementById('copy')?.addEventListener('click',async e=>{try{await navigator.clipboard.writeText(share);e.target.textContent='Lien copié'}catch{e.target.textContent=share}});
+  return true;
+}
+
+async function pay(e){
+  e.target.disabled=true;e.target.textContent='Redirection vers le paiement…';
+  const r=await fetch(`/api/songs/${encodeURIComponent(id)}/checkout`,{method:'POST'});const j=await r.json().catch(()=>({}));
+  if(j.url)return location.href=j.url;
+  document.getElementById('perr').textContent=j.error||'Paiement indisponible.';e.target.disabled=false;e.target.textContent='Réessayer';
+}
+
+async function load(){
+  const r=await fetch(`/api/songs/${encodeURIComponent(id)}${token?'?token='+encodeURIComponent(token):''}`);
+  if(!r.ok){app.innerHTML='<h1>Chanson introuvable</h1><a class="btn" href="/">Retour à l\'accueil</a>';return}
+  if(!render(await r.json()))setTimeout(load,4000);
+}
+
+(async()=>{
+  if(!id){location.href='/';return}
+  const sid=p.get('session_id');
+  if(sid){const r=await fetch(`/api/songs/${encodeURIComponent(id)}/confirm?session_id=${encodeURIComponent(sid)}`);const j=await r.json().catch(()=>({}));
+    if(j.token){token=j.token;history.replaceState(null,'',`/chanson?id=${encodeURIComponent(id)}&token=${encodeURIComponent(token)}`)}}
+  load();
+})();
+}
+</script>
+</body>
+</html>

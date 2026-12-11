@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mon Refrain</title>
+<title>MusicSurprise</title>
 <meta name="claude:search" content="Page d'accueil d'un service de chansons personnalisées à offrir, avec un questionnaire en plusieurs étapes, un extrait musical joué dans le navigateur, une offre tarifaire et une foire aux questions. Fond noir chaud, ivoire et or, titres Cormorant Garamond, illustration de disque vinyle. Landing page de cadeau musical sur mesure.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
@@ -112,7 +112,7 @@ footer form button{flex:none;width:52px;border-radius:14px;border:0;background:v
 <body>
 
 <header><div class="wrap">
-  <a class="logo" href="#top"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#c9a960"/><circle cx="16" cy="16" r="5" fill="#1c1a17"/><circle cx="16" cy="16" r="1.6" fill="#e6d3a3"/></svg>Mon Refrain</a>
+  <a class="logo" href="#top"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#c9a960"/><circle cx="16" cy="16" r="5" fill="#1c1a17"/><circle cx="16" cy="16" r="1.6" fill="#e6d3a3"/></svg>MusicSurprise</a>
   <nav><a href="#occasions">Occasions</a><a href="#comment">Comment ça marche</a><a href="#offre">Prix</a><a href="#faq">Questions</a><a class="btn" href="#creer">Créer ma chanson</a></nav>
 </div></header>
 
@@ -209,8 +209,8 @@ footer form button{flex:none;width:52px;border-radius:14px;border:0;background:v
   </div>
   <div class="price">
     <h3>Ta chanson personnalisée</h3>
-    <div class="amt">29 €</div>
-    <span class="hint">Paiement unique · prix d'exemple, à ajuster</span>
+    <div class="amt">18,99 €</div>
+    <span class="hint">Paiement unique, sans abonnement</span>
     <ul id="incl"></ul>
     <a class="btn" href="#creer">Créer mon extrait gratuit</a>
   </div>
@@ -230,11 +230,11 @@ footer form button{flex:none;width:52px;border-radius:14px;border:0;background:v
 
 <footer><div class="wrap">
   <div class="cols">
-    <div><a class="logo" href="#top" style="color:#fff;margin-bottom:12px"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#c9a960"/><circle cx="16" cy="16" r="5" fill="#1c1a17"/></svg>Mon Refrain</a><p>Des chansons sur mesure pour les gens qui comptent.</p></div>
+    <div><a class="logo" href="#top" style="color:#fff;margin-bottom:12px"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#c9a960"/><circle cx="16" cy="16" r="5" fill="#1c1a17"/></svg>MusicSurprise</a><p>Des chansons sur mesure pour les gens qui comptent.</p></div>
     <div><h4>Informations</h4><ul><li><a href="#">Contact</a></li><li><a href="#">Confidentialité</a></li><li><a href="#">Droit de rétractation</a></li><li><a href="#">CGV</a></li><li><a href="#">Mentions légales</a></li></ul></div>
     <div><h4>Inspiration par e-mail</h4><p>Idées de cadeaux et offres, une fois par mois.</p><form id="news"><input type="email" placeholder="Ton e-mail" aria-label="Ton e-mail"><button aria-label="S'inscrire">→</button></form></div>
   </div>
-  <div class="copy"><span>© 2026 Mon Refrain</span><span>Fait avec soin en France</span></div>
+  <div class="copy"><span>© 2026 MusicSurprise</span><span>Fait avec soin en France</span></div>
 </div></footer>
 <div class="toast" id="toast"></div>
 
@@ -256,7 +256,7 @@ $('#occ').innerHTML=OCC.map((o,i)=>`<button data-i="${i}" style="background:line
 $('#steps').innerHTML=[
  ['Raconte','Gratuit','Son prénom, un ou deux souvenirs et l\'émotion que tu veux. Environ deux minutes.'],
  ['Écoute','Gratuit','Nous écrivons et chantons la chanson. Tu écoutes l\'extrait dans ton navigateur, sans carte bancaire.'],
- ['Offre','29 €','Tu l\'adores ? Débloque la chanson complète en qualité studio, reçue par e-mail.']
+ ['Offre','18,99 €','Tu l\'adores ? Débloque la chanson complète en qualité studio, reçue par e-mail.']
 ].map((s,i)=>`<div class="step"><div class="n">${i+1}</div><em>${s[1]}</em><h3>${s[0]}</h3><p>${s[2]}</p></div>`).join('');
 
 $('#incl').innerHTML=['La chanson complète en MP3 qualité studio','Deux versions au choix','Une page cadeau à partager','Les paroles à imprimer avec QR code','Des retouches jusqu\'à ce qu\'elle te plaise'].map(t=>`<li>${t}</li>`).join('');
@@ -294,8 +294,14 @@ const check=()=>{
 $('#prev').onclick=()=>go(Math.max(0,cur-1));
 $('#f').onsubmit=e=>{e.preventDefault();const m=check();if(m){$('#err').textContent=m;return}
  if(cur<4)return go(cur+1);
- go(5);const msgs=['On écrit les paroles…','On compose la mélodie…','On enregistre la voix…'];let k=0;
- const t=setInterval(()=>{k++;if(k<msgs.length)$('#loadTxt').textContent=msgs[k];else{clearInterval(t);result()}},1100)};
+ go(5);$('#loadTxt').textContent='On envoie ton histoire…';
+ const body={occasion:sel.occ,name:$('#nom').value.trim(),relation:$('#lien').value.trim(),memories:$('#souv').value.trim(),emotion:sel.emo,style:sel.sty,voice:sel.voi,email:$('#mail').value.trim()};
+ fetch('/api/songs',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})
+  .then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Erreur'),{api:true});location.href='/chanson?id='+encodeURIComponent(j.id)})
+  .catch(err=>{if(err.api){go(4);$('#err').textContent=err.message;return}
+   /* pas de serveur (aperçu statique) : démonstration locale */
+   const msgs=['On écrit les paroles…','On compose la mélodie…','On enregistre la voix…'];let k=0;$('#loadTxt').textContent=msgs[0];
+   const t=setInterval(()=>{k++;if(k<msgs.length)$('#loadTxt').textContent=msgs[k];else{clearInterval(t);result()}},1100)})};
 $('#again').onclick=()=>{stop();go(0)};
 
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
