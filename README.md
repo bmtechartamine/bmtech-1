@@ -29,3 +29,16 @@ Dans Stripe, créez un webhook vers `https://VOTRE-SITE/api/stripe/webhook` sur 
 
 - 5 créations par heure et par adresse IP (`MAX_PER_HOUR`), car chaque chanson coûte des crédits.
 - La chanson complète n'est servie qu'avec le jeton remis après paiement.
+
+## État du projet (décembre 2026)
+
+- Site vitrine et parcours client terminés, testables en mode démonstration (aucun frais).
+- Serveur prêt : paroles (Claude), musique (ElevenLabs Music), paiement Stripe 18,99 €, e-mails.
+- Testé en local en mode `mock`. Pas encore testé avec de vraies clés.
+- Chanson d'exemple chantée : `public/exemple.mp3` (générée avec ElevenLabs Music via Higgsfield).
+
+**Prochaines étapes**
+1. Choisir l'hébergement Node.js (par ex. VPS Hostinger) et le nom de domaine.
+2. Ouvrir les comptes : ElevenLabs (accès API), clé API Claude, Stripe, e-mail d'envoi.
+3. Remplir `.env`, mettre en ligne, faire un essai complet (paiement Stripe en mode test).
+4. Ouvrir aux clients.
