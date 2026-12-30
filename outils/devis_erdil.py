@@ -23,7 +23,7 @@ build("/home/user/bmtech-1/devis/DEV-2026-0169_Erdil_Wallbox_Pulsar_Pro.pdf", "D
           "(raccordement 40 A) : 200 € HTVA.",
           "* Le compteur à budget présent doit être remplacé par le gestionnaire de réseau avant la mise en service de la borne "
           "(démarche du client auprès d'ORES / RESA).",
-          "* Le passage d'un câble de recharge sur le trottoir relève de la commune : autorisation à demander par le client.",
-          "* Devis établi sur photos, sous réserve de visite technique (état du tableau électrique et parcours du câble).",
+          "* La borne est fixée sur la façade de l'habitation ; la recharge se fait avec un câble Type 2 de 5 m "
+          "jusqu'au véhicule stationné devant la maison.",
       ],
       tva_rate=0.21)
